@@ -1,4 +1,4 @@
-// Member 1: Helper functions and base classes
+
 #include "heist.h"
 #include <cstdlib>
 #include <ctime>
@@ -237,7 +237,7 @@ istream& operator>>(istream& input, Character& character)
 }
 
 
-// Member 2: Character types and location management
+
 Victim::Victim(const string& name, const string& nation): Character(name, "Business Owner", nation){}
 void Victim::display() const
 {
