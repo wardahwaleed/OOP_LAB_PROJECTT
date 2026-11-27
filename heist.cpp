@@ -393,3 +393,146 @@ const Location& Cottage::getLocation(int index) const
     if (index < 0 || index >= locationCount) throw GameException("Invalid location index.");
     return LocCache[index];
 }
+Scrabble::Scrabble() : board(0)
+{
+    rowSizes[0] = 7;
+    rowSizes[1] = 8;
+    board = new DynamicArray<Tile>[2];
+    board[0] = DynamicArray<Tile>(rowSizes[0]);
+    board[1] = DynamicArray<Tile>(rowSizes[1]);
+}
+Scrabble::Scrabble(const Scrabble& other) : board(0)
+{
+    rowSizes[0] = other.rowSizes[0];
+    rowSizes[1] = other.rowSizes[1];
+    board = new DynamicArray<Tile>[2];
+    board[0] = other.board[0];
+    board[1] = other.board[1];
+}
+Scrabble& Scrabble::operator=(const Scrabble& other)
+{
+    if (this != &other)
+    {
+        clear();
+        rowSizes[0] = other.rowSizes[0];
+        rowSizes[1] = other.rowSizes[1];
+        board = new DynamicArray<Tile>[2];
+        board[0] = other.board[0];
+        board[1] = other.board[1];
+    }
+    return *this;
+}
+Scrabble::~Scrabble()
+{
+    clear();
+}
+void Scrabble::clear()
+{
+    if (board != 0)
+    {
+        delete[] board;
+        board = 0;
+    }
+}
+void Scrabble::placeClue(const Clue& clue)
+{
+    int row = clue.clueRow;
+    if (row < 0 || row > 1 || clue.cluePosition < 0 || clue.cluePosition >= rowSizes[row])
+        throw GameException("Invalid board position.");
+    if (board[row][clue.cluePosition].filled)
+        throw GameException("This Scrabble slot is already filled.");
+    board[row][clue.cluePosition] = Tile(clue.clueLetter, true);
+}
+bool Scrabble::isRowComplete(WordRow row) const
+{
+    int rowNumber = row;
+    if (rowNumber < 0 || rowNumber > 1) return false;
+    for (int index = 0; index < rowSizes[rowNumber]; ++index)
+        if (!board[rowNumber][index].filled) return false;
+    return true;
+}
+bool Scrabble::isComplete() const
+{
+    return isRowComplete(Word_1) && isRowComplete(Word_2);
+}
+string Scrabble::formWord(WordRow row) const
+{
+    int rowNumber = row;
+    string word = "";
+    if (rowNumber < 0 || rowNumber > 1) return word;
+    for (int index = 0; index < rowSizes[rowNumber]; ++index)
+        word += board[rowNumber][index].tileLetter;
+    return word;
+}
+void Scrabble::display() const
+{
+    cout << endl << "Scrabble Board:" << endl;
+    cout << " Word 1: ";
+    for (int index = 0; index < rowSizes[0]; ++index)
+        cout << "[" << (board[0][index].filled ? board[0][index].tileLetter : ' ') << "] ";
+    cout << (isRowComplete(Word_1) ? " COMPLETE" : "") << endl;
+    cout << " Word 2: ";
+    for (int index = 0; index < rowSizes[1]; ++index)
+        cout << "[" << (board[1][index].filled ? board[1][index].tileLetter : ' ') << "] ";
+    cout << (isRowComplete(Word_2) ? " COMPLETE" : "") << endl;
+}
+ostream& operator<<(ostream& output, const Scrabble& scrabble)
+{
+    output << "Word 1: " << scrabble.formWord(Word_1) << " | Word 2: " << scrabble.formWord(Word_2);
+    return output;
+}
+istream& operator>>(istream& input, Scrabble& scrabble)
+{
+    string first, second;
+    input >> first >> second;
+    if (first.length() != 7 || second.length() != 8) throw GameException("Scrabble words have invalid lengths.");
+    scrabble.clear();
+    scrabble.board = new DynamicArray<Tile>[2];
+    scrabble.board[0] = DynamicArray<Tile>(7);
+    scrabble.board[1] = DynamicArray<Tile>(8);
+    for (int index = 0; index < 7; ++index) scrabble.board[0][index] = Tile(first[index], true);
+    for (int index = 0; index < 8; ++index) scrabble.board[1][index] = Tile(second[index], true);
+    return input;
+}
+
+TileRack::TileRack(int rackCapacity) : tiles(rackCapacity), capacity(rackCapacity), count(0) {}
+TileRack::TileRack(const TileRack& other) : tiles(other.tiles), capacity(other.capacity), count(other.count) {}
+TileRack& TileRack::operator=(const TileRack& other)
+{
+    if (this != &other)
+    {
+        tiles = other.tiles;
+        capacity = other.capacity;
+        count = other.count;
+    }
+    return *this;
+}
+TileRack::~TileRack() {}
+void TileRack::addTile(const Tile& tile)
+{
+    if (count >= capacity) throw GameException("Tile rack is full.");
+    tiles[count] = tile;
+    ++count;
+}
+void TileRack::removeAll()
+{
+    count = 0;
+}
+void TileRack::display() const
+{
+    cout << "Rack: ";
+    if (count == 0) { cout << "(empty)" << endl; return; }
+    for (int index = 0; index < count; ++index) cout << tiles[index].tileLetter << " ";
+    cout << endl;
+}
+int TileRack::getCount() const
+{
+    return count;
+}
+TileRack TileRack::operator+(const TileRack& other) const
+{
+    TileRack merged(capacity + other.capacity);
+    for (int index = 0; index < count; ++index) merged.addTile(tiles[index]);
+    for (int index = 0; index < other.count; ++index) merged.addTile(other.tiles[index]);
+    return merged;
+}
