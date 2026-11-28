@@ -1014,7 +1014,7 @@ int GameEngine::readChoice(int minimum, int maximum) const
         {
             return choice;
         }
-        cout << "HEIST ERROR: Enter a number from " << minimum << " to " << maximum << "." << endl;
+        cout << "INVALID: Enter a number from " << minimum << " to " << maximum << "." << endl;
         cin.clear();
         cin.ignore(10000, '\n');
     }
