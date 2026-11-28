@@ -916,3 +916,178 @@ void GameEngine::formWord()
     }
     detective->useTurn();
 }
+void GameEngine::accuseSuspect()
+{
+    if (!word1Solved || !word2Solved)
+    {
+        cout << "Solve both words before making an accusation." << endl;
+        return;
+    }
+    cout << endl << "Choose the suspect to accuse:" << endl;
+    for (int index = 1; index < characterCount; ++index)
+        cout << "[" << index << "] " << characters[index]->getName() << " ("
+        << characters[index]->getRole() << ")" << endl;
+    int choice;
+    cin >> choice;
+    if (choice < 1 || choice >= characterCount)
+    {
+        cout << "Invalid suspect choice." << endl;
+        detective->reduceCredibility(wrongTurnPenalty);
+        detective->useTurn();
+        return;
+    }
+    detective->useTurn();
+    if (choice == culpritIndex)
+    {
+        cout << characters[choice]->getName() << " is the culprit!" << endl;
+        finishGame(true);
+    }
+    else
+    {
+        cout << "That accusation is incorrect." << endl;
+        finishGame(false);
+    }
+}
+void GameEngine::finishGame(bool playerWon)
+{
+    state = playerWon ? Won : Lost;
+    int turnsLeft = maximumTurns - detective->getTurns();
+    if (turnsLeft < 0) turnsLeft = 0;
+    string result = playerWon ? "WIN" : "LOSE";
+    cout << endl << "===========================================" << endl
+        << detective->getName() << " " << result << "!" << endl
+        << "Final credibility: " << detective->getCredibility()
+        << " | Turns used: " << detective->getTurns() << endl << ""
+        << "Culprit: " << characters[culpritIndex]->getName() << endl << ""
+        << "===========================================" << endl;
+    scoreBoard->appendResult(detective->getName(), result, detective->getCredibility(),
+        turnsLeft, characters[culpritIndex]->getRole());
+}
+void GameEngine::showAbout() const
+{
+    ifstream input("about.txt");
+    if (!input) throw GameException("Unable to open about.txt.");
+    cout << endl << "";
+    string line;
+    while (getline(input, line)) cout << line << endl;
+}
+void GameEngine::showRules() const
+{
+    ifstream input("rules.txt");
+    if (!input) throw GameException("Unable to open rules.txt.");
+    cout << endl << "";
+    string line;
+    while (getline(input, line)) cout << line << endl;
+}
+void GameEngine::showScoreBoard()
+{
+    scoreBoard->display();
+}
+void GameEngine::showMainMenu() const
+{
+    cout << endl << "========== THE LOCKER HEIST - MAIN MENU ==========" << endl
+        << "[1] New Game" << endl
+        << "[2] View Leader/Score Board" << endl
+        << "[3] About" << endl
+        << "[4] Rules" << endl
+        << "[5] Exit" << endl
+        << "===================================================" << endl;
+}
+void GameEngine::showGameMenu() const
+{
+    cout << endl << "========== GAME MENU ==========" << endl
+        << "[1] Visit a Location" << endl
+        << "[2] Interview a Person" << endl
+        << "[3] View Scrabble Board" << endl
+        << "[4] Form a Word" << endl
+        << "[5] Accuse a Suspect" << endl
+        << "[6] Quit" << endl
+        << "===============================" << endl;
+}
+int GameEngine::readChoice(int minimum, int maximum) const
+{
+    int choice;
+    while (true)
+    {
+        cout << "Choice: ";
+        if (cin >> choice && choice >= minimum && choice <= maximum)
+        {
+            return choice;
+        }
+        cout << "HEIST ERROR: Enter a number from " << minimum << " to " << maximum << "." << endl;
+        cin.clear();
+        cin.ignore(10000, '\n');
+    }
+}
+void GameEngine::run()
+{
+    bool running = true;
+    while (running)
+    {
+        if (state == Playing)
+        {
+            if (detective->getTurns() >= maximumTurns || detective->getCredibility() <= 0)
+            {
+                cout << endl << "The game has ended because the limit was reached." << endl;
+                finishGame(false);
+            }
+            if (state != Playing) continue;
+
+            showGameMenu();
+            int choice = readChoice(1, 6);
+            if (choice == 1)
+            {
+                try { visitLocation(); }
+                catch (const GameException& error) { cout << error.what() << endl; }
+            }
+            else if (choice == 2)
+            {
+                try { interviewPerson(); }
+                catch (const GameException& error) { cout << error.what() << endl; }
+            }
+            else if (choice == 3)
+            {
+                scrabble->display();
+            }
+            else if (choice == 4)
+            {
+                formWord();
+            }
+            else if (choice == 5)
+            {
+                accuseSuspect();
+            }
+            else
+            {
+                state = Menu;
+            }
+        }
+        else
+        {
+            showMainMenu();
+            int choice = readChoice(1, 5);
+            if (choice == New_Game)
+            {
+                startNewGame();
+            }
+            else if (choice == Leader_Score_Board)
+            {
+                showScoreBoard();
+            }
+            else if (choice == About)
+            {
+                showAbout();
+            }
+            else if (choice == Rules)
+            {
+                showRules();
+            }
+            else
+            {
+                state = Exit;
+                running = false;
+            }
+        }
+    }
+    cout << "Thank you for playing The Locker Heist." << endl;
+}
